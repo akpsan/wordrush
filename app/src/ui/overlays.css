@@ -41,3 +41,8 @@
 
 /* App: a sheet's main button keeps a 44px touch height on short phones, where .wr.phone .btn shrinks to 38px. */
 .wr.phone .sheet > .btn{min-height:44px}
+
+/* App: 44px touch targets after the game too. On short phones .wr.phone .btn shrinks to 38px; the give-up
+   sheet's and results' buttons keep 44px. The settings toggle looks 32px tall; its touch area reaches 44px. */
+.wr.phone .orow .btn,.wr.phone .optcard .btn{min-height:44px}
+.tog::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px}
