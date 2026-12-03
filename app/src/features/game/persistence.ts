@@ -66,7 +66,8 @@ function readMatch(raw: unknown): Match | null {
     LEVELS.includes(m.level as never) &&
     (m.human === 0 || m.human === 1) &&
     (m.first === 'you' || m.first === 'ai' || m.first === 'random') &&
-    typeof m.seed === 'number'
+    typeof m.seed === 'number' &&
+    (m.daily === undefined || typeof m.daily === 'string')
   ) {
     return m as Match;
   }

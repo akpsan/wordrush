@@ -53,7 +53,7 @@ export function GameScreen(props: GameScreenProps) {
   const reducedMotion = usePrefersReducedMotion();
   const { session, entry, dispatch } = useGame(
     lex,
-    saved ? { saved } : { hintsPerGame: settings.hints, match: props.match ?? FRIEND, shape: settings.board },
+    saved ? { saved } : { hintsPerGame: settings.hints, match: props.match ?? FRIEND, shape: props.match?.mode === 'ai' && props.match.daily ? 'hex' : settings.board },
   );
   const [overlay, setOverlay] = useState<Overlay>(null);
   const { phase, skip } = useAiTurn(session, dispatch, reducedMotion);

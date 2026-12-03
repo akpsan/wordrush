@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { aiLevelName, aiName, plain, playerName, t } from '../../copy';
 import { geometryOf, type Geometry, type Lexicon } from '../../engine';
 import { hexLayout, type SavedSession } from '../game';
+import { DAILY_LEVEL, type DailyResult } from '../daily';
 import { DEFAULT_SETUP, SetupSheet, type AiRecords, type AiSetup } from '../setup';
 import { useIsDesktop } from '../../platform/media';
 import { Frame } from '../../ui/Frame';
@@ -30,16 +31,19 @@ export interface MenuScreenProps {
   /** The mode played last: its button goes first. */
   readonly lastMode: PlayMode | null;
   readonly records: AiRecords;
+  /** This device's result for today's game, or null if not played yet today. */
+  readonly daily: DailyResult | null;
   /** Open with the setup sheet showing ("Change difficulty" on the results). */
   readonly showSetup?: boolean;
   readonly onContinue: () => void;
   readonly onPlayAi: (setup: AiSetup) => void;
   readonly onPlayFriend: () => void;
+  readonly onPlayDaily: () => void;
   readonly onLearn: () => void;
 }
 
 /** A new game the player asked for, waiting on "start a new game?" when one is saved. */
-type Pending = { readonly mode: 'friend' } | { readonly mode: 'ai'; readonly setup: AiSetup };
+type Pending = { readonly mode: 'friend' } | { readonly mode: 'daily' } | { readonly mode: 'ai'; readonly setup: AiSetup };
 
 function HeroBoard({ cells, geo }: { cells: readonly HeroCell[]; geo: Geometry }) {
   const hex = geo.shape === 'hex' ? hexLayout(geo) : null;
@@ -80,6 +84,12 @@ function ContinueSummary({ saved }: { saved: SavedSession }) {
   );
 }
 
+function dailySubtitle(daily: DailyResult | null): string {
+  const ai = aiName(DAILY_LEVEL);
+  if (!daily) return t('menu.daily.sub', { ai });
+  return daily.won ? t('menu.daily.sub.won', { n: daily.words }) : t('menu.daily.sub.lost', { ai });
+}
+
 function aiSubtitle(setup: AiSetup | null): string {
   if (!setup) return t('menu.cpu.sub.first');
   const ai = aiName(setup.level);
@@ -87,7 +97,7 @@ function aiSubtitle(setup: AiSetup | null): string {
 }
 
 export function MenuScreen(props: MenuScreenProps) {
-  const { lex, firstLaunch, saved, aiSetup, lastMode, records, onContinue, onLearn } = props;
+  const { lex, firstLaunch, saved, aiSetup, lastMode, records, daily, onContinue, onLearn } = props;
   const theme = useResolvedTheme();
   const desk = useIsDesktop();
   const { settings } = useSettings();
@@ -95,7 +105,7 @@ export function MenuScreen(props: MenuScreenProps) {
   const [sheet, setSheet] = useState<'settings' | 'setup' | 'abandon' | null>(props.showSetup ? 'setup' : null);
   const [pending, setPending] = useState<Pending | null>(null);
 
-  const go = (p: Pending) => (p.mode === 'ai' ? props.onPlayAi(p.setup) : props.onPlayFriend());
+  const go = (p: Pending) => (p.mode === 'ai' ? props.onPlayAi(p.setup) : p.mode === 'daily' ? props.onPlayDaily() : props.onPlayFriend());
   /** Start a new game, asking first if it would replace the saved one. */
   const begin = (p: Pending) => {
     if (!saved) return go(p);
@@ -152,7 +162,18 @@ export function MenuScreen(props: MenuScreenProps) {
       </span>
     </button>
   );
+  const dailyButton = (
+    <button type="button" key="daily" className="mbtn" onClick={() => begin({ mode: 'daily' })}>
+      <Icon name="calendar" />
+      <span className="mt">
+        <b>{t('menu.daily.title')}</b>
+        <span>{dailySubtitle(daily)}</span>
+      </span>
+    </button>
+  );
   const modes = primary === 'friend' ? [friendButton, aiButton] : [aiButton, friendButton];
+  // Today's game comes after the two modes, once the player knows the game (not on first launch).
+  if (!firstLaunch) modes.push(dailyButton);
 
   return (
     <Frame theme={theme} layout={desk ? 'desk' : 'phone'} accent={0} className="menu">
