@@ -22,6 +22,8 @@ export type Match =
       readonly first: FirstChoice;
       /** Seeds the AI's choices, so a saved game continues the same way. */
       readonly seed: number;
+      /** Today's game: the day it belongs to ("2026-12-04"). Played on hex whatever the board setting. */
+      readonly daily?: string;
     };
 
 export type AiMatch = Extract<Match, { mode: 'ai' }>;

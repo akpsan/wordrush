@@ -167,13 +167,25 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
           </button>
         </div>
       )}
-      <EndLinks title={title} onMenu={onMenu} />
+      <EndLinks text={shareTextFor(game, match, title)} onMenu={onMenu} />
     </div>
   );
 }
 
+/**
+ * What Share result sends. Today's game says the day and how it went, without the words, so it
+ * doesn't spoil the game for anyone who hasn't played it yet.
+ */
+function shareTextFor(game: GameState, match: Match, title: string): string {
+  if (match.mode !== 'ai' || !match.daily || !game.result) return t('over.share.text', { title: title.replace(/\*\*/g, '') });
+  const day = new Date(`${match.daily}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const n = game.words.filter((w) => w.player === match.human).length;
+  const won = game.result.winner === match.human;
+  return t(won ? 'daily.share.won' : 'daily.share.lost', { ...aiParams(match), day, n });
+}
+
 /** Share the result, and go back to the menu. */
-function EndLinks({ title, onMenu }: { title: string; onMenu?: () => void }) {
+function EndLinks({ text, onMenu }: { text: string; onMenu?: () => void }) {
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
   useEffect(() => {
     if (outcome !== 'copied' && outcome !== 'failed') return;
@@ -181,7 +193,6 @@ function EndLinks({ title, onMenu }: { title: string; onMenu?: () => void }) {
     return () => clearTimeout(id);
   }, [outcome]);
   const share = async () => {
-    const text = t('over.share.text', { title: title.replace(/\*\*/g, '') });
     setOutcome(await shareText(text, location.origin));
   };
   const label = outcome === 'copied' ? t('over.share.copied') : outcome === 'failed' ? t('over.share.failed') : t('over.share');

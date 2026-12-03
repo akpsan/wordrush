@@ -13,7 +13,7 @@ app/src/
 ├── theme/        Design tokens (CSS variables) and global styles, from the handoff's wordrush.css.
 ├── ui/           Shared building blocks with no game knowledge: Frame, Sheet, Icon, RichText, controls.
 ├── platform/     Small adapters for the outside world: storage, keyboard input, media queries.
-├── features/     One folder per feature: game, menu, tutorial, settings, setup (Play vs AI setup and records).
+├── features/     One folder per feature: game, menu, tutorial, settings, setup (Play vs AI setup and records), daily (Today's game).
 │                 Each owns its components, model, state and styles. Other code uses a feature only
 │                 through its index.ts. The tutorial reuses the game's Board, Entry and Keyboard that way.
 └── app/          Navigation and player progress. Features report what happened (onExit, onMenu);

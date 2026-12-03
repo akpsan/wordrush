@@ -137,6 +137,13 @@ const missing = {
   'over.share.copied': 'Copied!',
   'over.share.failed': "Couldn't share",
   'over.share.text': '{title} · WordRush',
+  // Today's game (Daily game, 2026-12-04): the same vs-AI game for everyone each day.
+  'menu.daily.title': "Today's game",
+  'menu.daily.sub': 'Same game for everyone · vs {ai}',
+  'menu.daily.sub.won': 'You won with {n} words · replay',
+  'menu.daily.sub.lost': '{ai} won today · replay',
+  'daily.share.won': "WordRush · today's game, {day}: I boxed {ai} in with {n} words",
+  'daily.share.lost': "WordRush · today's game, {day}: {ai} won this time",
 } as const;
 
 export const overrides = { ...composite, ...opponents, ...changed, ...passAndPlay, ...missing };
