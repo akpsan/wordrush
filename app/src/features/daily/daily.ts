@@ -8,8 +8,11 @@ import type { Level } from '../../ai';
 import { load, save } from '../../platform/storage';
 import type { Match } from '../game';
 
-/** Today's opponent: Juno (Medium), a fair fight for most players. */
-export const DAILY_LEVEL: Level = 'medium';
+/**
+ * Today's opponent: Pip (Easy), moving first. Measured 2026-12-06 over 30 days of daily seeds: a careful
+ * newcomer wins 52% and a random-word newcomer 60%; against Juno (Medium) it was 30% and 18% (docs/product.md).
+ */
+export const DAILY_LEVEL: Level = 'easy';
 
 /** The local calendar day, e.g. "2026-12-04". A new game starts at the player's midnight. */
 export function dailyKey(now: Date = new Date()): string {
