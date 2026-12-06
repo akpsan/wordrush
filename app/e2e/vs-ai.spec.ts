@@ -90,8 +90,8 @@ test('starting a new game asks before replacing the saved one', async ({ page })
   await expect(page.getByRole('dialog')).toContainText(/new game/i);
 });
 
-/** Juno's letters on the board, in board order: the same string means the same word in the same place. */
-const juno = (p: Page) => p.locator('.cell.a').evaluateAll((cells) => cells.map((c) => c.textContent).join(''));
+/** The AI's letters on the board, in board order: the same string means the same word in the same place. */
+const aiWord = (p: Page) => p.locator('.cell.a').evaluateAll((cells) => cells.map((c) => c.textContent).join(''));
 
 test("today's game: the same opening for everyone, on hex, and the first result is kept and shared without the words", async ({ page, browser }) => {
   // Two players on two devices (fresh storage each), both on the square board setting.
@@ -99,13 +99,13 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   const opening: string[] = [];
   for (const p of [page, other]) {
     await openApp(p, 'returning', { board: 'square' });
-    await expect(p.getByRole('button', { name: /Today's game/ })).toContainText('Same game for everyone · vs Juno');
+    await expect(p.getByRole('button', { name: /Today's game/ })).toContainText('Same game for everyone · vs Pip');
     await p.getByRole('button', { name: /Today's game/ }).click();
     await expect(p.locator('.board.hex')).toBeVisible();
-    await expect(p.locator('.pl.cpu')).toContainText('Juno');
-    // Juno goes first: its word is on the board, and the person's first word ends in the corner.
+    await expect(p.locator('.pl.cpu')).toContainText('Pip');
+    // Pip goes first: its word is on the board, and the person's first word ends in the corner.
     await expect(feedback(p)).toHaveText('End your word in the bottom-right corner', AI_TURN);
-    opening.push(await juno(p));
+    opening.push(await aiWord(p));
   }
   expect(opening[0]).toMatch(/^[a-z]{3,}$/i);
   expect(opening[1]).toBe(opening[0]);
@@ -120,13 +120,13 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('button', { name: 'Share result' }).click();
   const shared = await page.evaluate(() => (window as unknown as { shared: string }).shared);
   // The day and the result, never the words.
-  expect(shared.split('\n')[0]).toMatch(/^WordRush · today's game, [^:]+: Juno won this time$/);
+  expect(shared.split('\n')[0]).toMatch(/^WordRush · today's game, [^:]+: Pip won this time$/);
 
   // A replay doesn't replace the day's first result.
   await page.getByRole('button', { name: 'Rematch' }).click();
   await expect(feedback(page)).toHaveText('End your word in the bottom-right corner', AI_TURN);
-  expect(await juno(page)).toBe(opening[0]);
+  expect(await aiWord(page)).toBe(opening[0]);
   await page.getByRole('button', { name: 'Menu and settings' }).click();
   await page.getByRole('button', { name: 'Back to menu' }).click();
-  await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('Juno won today · replay');
+  await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('Pip won today · replay');
 });

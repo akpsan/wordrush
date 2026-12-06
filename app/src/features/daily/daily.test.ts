@@ -14,7 +14,7 @@ it('names the local day and seeds the same game for everyone that day', () => {
   expect(dailyKey(new Date(2026, 11, 4, 23, 59))).toBe('2026-12-04');
   expect(dailySeed('2026-12-04')).toBe(dailySeed('2026-12-04'));
   expect(dailySeed('2026-12-04')).not.toBe(dailySeed('2026-12-05'));
-  expect(dailyMatch('2026-12-04')).toEqual({ mode: 'ai', level: 'medium', human: 1, first: 'ai', seed: dailySeed('2026-12-04'), daily: '2026-12-04' });
+  expect(dailyMatch('2026-12-04')).toEqual({ mode: 'ai', level: 'easy', human: 1, first: 'ai', seed: dailySeed('2026-12-04'), daily: '2026-12-04' });
 });
 
 it('keeps the first result of the day, and only for that day', () => {
