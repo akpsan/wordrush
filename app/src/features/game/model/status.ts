@@ -104,7 +104,11 @@ export function playerStatus(s: Session, lex: Lexicon, player: Player): PlayerSt
   const last = s.lastPlay && game.words[s.lastPlay.wordIndex];
   const { match } = s;
   const name = nameOf(match, player);
-  const ai = match.mode === 'ai' && isAi(match, player) ? { level: match.level, levelName: aiLevelName(match.level) } : null;
+  // Today's game says so on the AI's card, where other games show the level.
+  const ai =
+    match.mode === 'ai' && isAi(match, player)
+      ? { level: match.level, levelName: match.daily ? t('daily.card.badge') : aiLevelName(match.level) }
+      : null;
   return {
     player,
     name,
