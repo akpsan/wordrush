@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { playerName, t } from '../../../copy';
 import { otherPlayer, squares, type GameState, type Player } from '../../../engine';
-import { aiParams, type AiMatch, type Match } from '../model/match';
+import { aiParams, dailyDay, type AiMatch, type Match } from '../model/match';
 import { Icon } from '../../../ui/Icon';
 import { RichText } from '../../../ui/RichText';
 import { shareText, type ShareOutcome } from '../../../platform/share';
@@ -76,9 +76,11 @@ function aiHeadline(game: GameState, match: AiMatch): { title: string; sub: stri
     case 'boxed-in': {
       const WORD = result.boxedWord !== undefined ? game.words[result.boxedWord]!.word.toUpperCase() : '';
       const n = game.turn;
+      // Today's game: the title says which game was won.
+      const daily = match.daily !== undefined;
       return won
-        ? { title: t('cpu.over.won.title', params), sub: t('cpu.over.won.sub', { WORD, n }), score: '' }
-        : { title: t('cpu.over.lost.title', params), sub: t('cpu.over.lost.sub', { WORD, n }), score: '' };
+        ? { title: t(daily ? 'daily.over.won.title' : 'cpu.over.won.title', params), sub: t('cpu.over.won.sub', { WORD, n }), score: '' }
+        : { title: t(daily ? 'daily.over.lost.title' : 'cpu.over.lost.title', params), sub: t('cpu.over.lost.sub', { WORD, n }), score: '' };
     }
     case 'gave-up':
       return { title: t('cpu.over.gaveup.title'), sub: t('cpu.over.gaveup.sub', params), score: '' };
@@ -114,8 +116,15 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
   ];
   if (game.result!.reason === 'full-board') rows.reverse();
   if (hintsUsed) rows.push([t('over.stats.hints'), hintsUsed[0], hintsUsed[1]]);
+  const day = dailyDay(match);
   return (
     <div className="panel">
+      {day && (
+        <p className="reclabel">
+          <Icon name="calendar" />
+          {t('daily.over.label', { day })}
+        </p>
+      )}
       <div className="ohead">
         <div className="otext" role="status">
           <span className={winner === 0 ? 'otitle a' : 'otitle b'}>{title}</span>
@@ -178,7 +187,7 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
  */
 function shareTextFor(game: GameState, match: Match, title: string): string {
   if (match.mode !== 'ai' || !match.daily || !game.result) return t('over.share.text', { title: title.replace(/\*\*/g, '') });
-  const day = new Date(`${match.daily}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const day = dailyDay(match)!;
   const n = game.words.filter((w) => w.player === match.human).length;
   const won = game.result.winner === match.human;
   return t(won ? 'daily.share.won' : 'daily.share.lost', { ...aiParams(match), day, n });

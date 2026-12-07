@@ -143,6 +143,10 @@ const missing = {
   'menu.daily.sub.won': 'You won with {n} words · replay',
   'menu.daily.sub.lost': '{ai} won today · replay',
   'daily.share.won': "WordRush · today's game, {day}: I boxed {ai} in with {n} words",
+  'daily.card.badge': 'Today',
+  'daily.over.label': "Today's game · {day}",
+  'daily.over.won.title': "You won today's game!",
+  'daily.over.lost.title': "{ai} won today's game",
   'daily.share.lost': "WordRush · today's game, {day}: {ai} won this time",
 } as const;
 

@@ -103,6 +103,7 @@ test("today's game: the same opening for everyone, on hex, and the first result 
     await p.getByRole('button', { name: /Today's game/ }).click();
     await expect(p.locator('.board.hex')).toBeVisible();
     await expect(p.locator('.pl.cpu')).toContainText('Pip');
+    await expect(p.locator('.pl.cpu')).toContainText('Today');
     // Pip goes first: its word is on the board, and the person's first word ends in the corner.
     await expect(feedback(p)).toHaveText('End your word in the bottom-right corner', AI_TURN);
     opening.push(await aiWord(p));
@@ -117,6 +118,7 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   });
   await page.getByRole('button', { name: 'Give up' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
+  await expect(page.locator('.panel')).toContainText(/Today's game · \S/);
   await page.getByRole('button', { name: 'Share result' }).click();
   const shared = await page.evaluate(() => (window as unknown as { shared: string }).shared);
   // The day and the result, never the words.

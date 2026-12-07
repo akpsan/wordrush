@@ -38,5 +38,9 @@ export const humanOf = (m: Match): Player | null => (m.mode === 'ai' ? m.human :
 /** What a player is called on screen: Blue or Orange, or the AI's name. */
 export const nameOf = (m: Match, p: Player): string => (m.mode === 'ai' && m.human !== p ? aiName(m.level) : playerName(p));
 
+/** Today's game's day for display ("Dec 8" or "8 Dec", by locale), or null for any other game. */
+export const dailyDay = (m: Match): string | null =>
+  m.mode === 'ai' && m.daily ? new Date(`${m.daily}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null;
+
 /** The AI's name and difficulty, for copy with {ai} and {level}. */
 export const aiParams = (m: AiMatch) => ({ ai: aiName(m.level), level: aiLevelName(m.level) });
