@@ -144,6 +144,7 @@ const missing = {
   'menu.daily.sub.lost': '{ai} won today · replay',
   'daily.share.won': "WordRush · today's game, {day}: I boxed {ai} in with {n} words",
   'daily.card.badge': 'Today',
+  'daily.over.again': 'Play again',
   'daily.over.label': "Today's game · {day}",
   'daily.over.won.title': "You won today's game!",
   'daily.over.lost.title': "{ai} won today's game",

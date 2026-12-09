@@ -117,6 +117,7 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
   if (game.result!.reason === 'full-board') rows.reverse();
   if (hintsUsed) rows.push([t('over.stats.hints'), hintsUsed[0], hintsUsed[1]]);
   const day = dailyDay(match);
+  const shareLine = shareTextFor(game, match, title);
   return (
     <div className="panel">
       {day && (
@@ -158,15 +159,26 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
               <span>{aiWins > 0 ? t('cpu.record', { ...aiParams(match), n: aiWins }) : t('cpu.record.none', aiParams(match))}</span>
             </p>
           )}
-          <div className="orow">
-            <button type="button" className="btn sec" onClick={onChangeOpponent}>
-              {t('cpu.over.change')}
-            </button>
-            <button type="button" className="btn pri" onClick={onPlayAgain}>
-              <Icon name="flip" />
-              {t('cpu.over.rematch')}
-            </button>
-          </div>
+          {match.daily ? (
+            // Today's game: the opponent is fixed, so sharing replaces Change difficulty.
+            <div className="orow">
+              <ShareButton text={shareLine} className="btn sec" />
+              <button type="button" className="btn pri" onClick={onPlayAgain}>
+                <Icon name="flip" />
+                {t('daily.over.again')}
+              </button>
+            </div>
+          ) : (
+            <div className="orow">
+              <button type="button" className="btn sec" onClick={onChangeOpponent}>
+                {t('cpu.over.change')}
+              </button>
+              <button type="button" className="btn pri" onClick={onPlayAgain}>
+                <Icon name="flip" />
+                {t('cpu.over.rematch')}
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div className="orow">
@@ -176,7 +188,7 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
           </button>
         </div>
       )}
-      <EndLinks text={shareTextFor(game, match, title)} onMenu={onMenu} />
+      <EndLinks text={shareLine} share={!(match.mode === 'ai' && match.daily)} onMenu={onMenu} />
     </div>
   );
 }
@@ -193,8 +205,8 @@ function shareTextFor(game: GameState, match: Match, title: string): string {
   return t(won ? 'daily.share.won' : 'daily.share.lost', { ...aiParams(match), day, n });
 }
 
-/** Share the result, and go back to the menu. */
-function EndLinks({ text, onMenu }: { text: string; onMenu?: () => void }) {
+/** Share result: shares (or copies) the text, then says "Copied!" for two seconds. */
+function ShareButton({ text, className }: { text: string; className: string }) {
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
   useEffect(() => {
     if (outcome !== 'copied' && outcome !== 'failed') return;
@@ -206,10 +218,17 @@ function EndLinks({ text, onMenu }: { text: string; onMenu?: () => void }) {
   };
   const label = outcome === 'copied' ? t('over.share.copied') : outcome === 'failed' ? t('over.share.failed') : t('over.share');
   return (
+    <button type="button" className={className} onClick={() => void share()} aria-live="polite">
+      {label}
+    </button>
+  );
+}
+
+/** Share the result (unless it's already a button above), and go back to the menu. */
+function EndLinks({ text, share, onMenu }: { text: string; share: boolean; onMenu?: () => void }) {
+  return (
     <div className="olinks">
-      <button type="button" className="linkbtn" onClick={() => void share()} aria-live="polite">
-        {label}
-      </button>
+      {share && <ShareButton text={text} className="linkbtn" />}
       {onMenu && (
         <button type="button" className="linkbtn" onClick={onMenu}>
           {t('cpu.over.menu')}
