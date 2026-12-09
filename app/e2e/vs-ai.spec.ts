@@ -119,13 +119,16 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('button', { name: 'Give up' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
   await expect(page.locator('.panel')).toContainText(/Today's game · \S/);
+  // The opponent is fixed: Share result is a button next to Play again, and there's no Change difficulty.
+  await expect(page.locator('.panel .orow').getByRole('button', { name: 'Share result' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change difficulty' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Share result' }).click();
   const shared = await page.evaluate(() => (window as unknown as { shared: string }).shared);
   // The day and the result, never the words.
   expect(shared.split('\n')[0]).toMatch(/^WordRush · today's game, [^:]+: Pip won this time$/);
 
   // A replay doesn't replace the day's first result.
-  await page.getByRole('button', { name: 'Rematch' }).click();
+  await page.getByRole('button', { name: 'Play again' }).click();
   await expect(feedback(page)).toHaveText('End your word in the bottom-right corner', AI_TURN);
   expect(await aiWord(page)).toBe(opening[0]);
   await page.getByRole('button', { name: 'Menu and settings' }).click();
