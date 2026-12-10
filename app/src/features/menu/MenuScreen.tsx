@@ -33,6 +33,8 @@ export interface MenuScreenProps {
   readonly records: AiRecords;
   /** This device's result for today's game, or null if not played yet today. */
   readonly daily: DailyResult | null;
+  /** Days in a row with today's game played (0 when none). */
+  readonly dailyStreak: number;
   /** Open with the setup sheet showing ("Change difficulty" on the results). */
   readonly showSetup?: boolean;
   readonly onContinue: () => void;
@@ -97,7 +99,7 @@ function aiSubtitle(setup: AiSetup | null): string {
 }
 
 export function MenuScreen(props: MenuScreenProps) {
-  const { lex, firstLaunch, saved, aiSetup, lastMode, records, daily, onContinue, onLearn } = props;
+  const { lex, firstLaunch, saved, aiSetup, lastMode, records, daily, dailyStreak, onContinue, onLearn } = props;
   const theme = useResolvedTheme();
   const desk = useIsDesktop();
   const { settings } = useSettings();
@@ -169,6 +171,7 @@ export function MenuScreen(props: MenuScreenProps) {
         <b>{t('menu.daily.title')}</b>
         <span>{dailySubtitle(daily)}</span>
       </span>
+      {dailyStreak >= 2 && <span className="mpill">{t('menu.daily.streak', { n: dailyStreak })}</span>}
     </button>
   );
   const modes = primary === 'friend' ? [friendButton, aiButton] : [aiButton, friendButton];

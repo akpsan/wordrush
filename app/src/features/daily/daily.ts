@@ -50,10 +50,61 @@ export function loadDailyResult(day: string): DailyResult | null {
   return { day, won: r.won, words: r.words };
 }
 
-/** Keep the first result of the day: replays don't replace it. Returns the result kept. */
+/** Keep the first result of the day: replays don't replace it. The first one also extends the streak. */
 export function recordDaily(result: DailyResult): DailyResult {
   const kept = loadDailyResult(result.day);
   if (kept) return kept;
   save(KEY, result);
+  save(STREAK_KEY, nextStreak(loadStreak(), result.day));
   return result;
+}
+
+/**
+ * Days in a row with today's game played (won or lost). One missed day pauses the streak instead of
+ * ending it, at most once a week: a low bar and a safety valve, so a streak motivates without nagging.
+ */
+export interface DailyStreak {
+  /** The last day played. */
+  readonly last: string;
+  /** Days played in this streak. */
+  readonly count: number;
+  /** The day a missed day was last forgiven. */
+  readonly paused?: string;
+}
+
+const STREAK_KEY = 'dailyStreak';
+const DAY_MS = 86_400_000;
+
+/** Days since 1970 for a day key, so gaps between days are plain subtraction. */
+const dayNumber = (day: string): number => {
+  const [y, m, d] = day.split('-').map(Number);
+  return Math.round(Date.UTC(y!, m! - 1, d!) / DAY_MS);
+};
+
+/** A missed day may be forgiven on `day` if none was forgiven in the week before. */
+const canPause = (s: DailyStreak, day: string): boolean => !s.paused || dayNumber(day) - dayNumber(s.paused) >= 7;
+
+/** The streak after playing on `day`. */
+export function nextStreak(prev: DailyStreak | null, day: string): DailyStreak {
+  if (!prev) return { last: day, count: 1 };
+  const gap = dayNumber(day) - dayNumber(prev.last);
+  if (gap <= 0) return prev;
+  if (gap === 1) return { ...prev, last: day, count: prev.count + 1 };
+  if (gap === 2 && canPause(prev, day)) return { last: day, count: prev.count + 1, paused: day };
+  return { last: day, count: 1 };
+}
+
+/** The streak to show on `today`: still alive if played today or yesterday, or one forgivable day ago. */
+export function streakOn(s: DailyStreak | null, today: string): number {
+  if (!s) return 0;
+  const gap = dayNumber(today) - dayNumber(s.last);
+  if (gap <= 1) return s.count;
+  if (gap === 2 && canPause(s, today)) return s.count;
+  return 0;
+}
+
+export function loadStreak(): DailyStreak | null {
+  const s = load<Partial<DailyStreak> | null>(STREAK_KEY, null);
+  if (!s || typeof s.last !== 'string' || typeof s.count !== 'number' || s.count < 1) return null;
+  return { last: s.last, count: s.count, ...(typeof s.paused === 'string' ? { paused: s.paused } : {}) };
 }

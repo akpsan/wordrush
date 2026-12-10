@@ -39,6 +39,8 @@ export interface GameScreenProps {
   readonly onGameOver?: (game: GameState, match: Match) => void;
   /** Vs AI: the person's wins against this opponent, shown on the results. */
   readonly aiWins?: number;
+  /** Today's game: days in a row played, for the share text. */
+  readonly dailyStreak?: number;
   /** Vs AI: a new game against the same opponent (the app starts it; Random re-rolls). */
   readonly onRematch?: () => void;
   /** Vs AI: open the setup sheet to pick another opponent. */
@@ -46,7 +48,7 @@ export interface GameScreenProps {
 }
 
 export function GameScreen(props: GameScreenProps) {
-  const { lex, saved, onMenu, onHelp, onGameOver, aiWins, onRematch, onChangeOpponent } = props;
+  const { lex, saved, onMenu, onHelp, onGameOver, aiWins, dailyStreak, onRematch, onChangeOpponent } = props;
   const { settings } = useSettings();
   const theme = useResolvedTheme();
   const desk = useIsDesktop();
@@ -138,6 +140,7 @@ export function GameScreen(props: GameScreenProps) {
             match={match}
             onPlayAgain={match.mode === 'ai' && onRematch ? onRematch : () => dispatch({ type: 'newGame' })}
             aiWins={aiWins}
+            dailyStreak={dailyStreak}
             onChangeOpponent={onChangeOpponent}
             onMenu={onMenu}
           />

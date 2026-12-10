@@ -99,6 +99,16 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   const opening: string[] = [];
   for (const p of [page, other]) {
     await openApp(p, 'returning', { board: 'square' });
+    if (p === page) {
+      // This player played yesterday and the day before: a 2-day streak.
+      await p.evaluate(() => {
+        const d = new Date(Date.now() - 86_400_000);
+        const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        localStorage.setItem('wordrush:v1:dailyStreak', JSON.stringify({ last: day, count: 2 }));
+      });
+      await p.reload();
+      await expect(p.getByRole('button', { name: /Today's game/ })).toContainText('2 days');
+    }
     await expect(p.getByRole('button', { name: /Today's game/ })).toContainText('Same game for everyone · vs Pip');
     await p.getByRole('button', { name: /Today's game/ }).click();
     await expect(p.locator('.board.hex')).toBeVisible();
@@ -125,7 +135,7 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('button', { name: 'Share result' }).click();
   const shared = await page.evaluate(() => (window as unknown as { shared: string }).shared);
   // The day and the result, never the words.
-  expect(shared.split('\n')[0]).toMatch(/^WordRush · today's game, [^:]+: Pip won this time$/);
+  expect(shared.split('\n')[0]).toMatch(/^WordRush · today's game, [^:]+: Pip won this time · 3-day streak$/);
 
   // A replay doesn't replace the day's first result.
   await page.getByRole('button', { name: 'Play again' }).click();
@@ -134,4 +144,5 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('button', { name: 'Menu and settings' }).click();
   await page.getByRole('button', { name: 'Back to menu' }).click();
   await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('Pip won today · replay');
+  await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('3 days');
 });

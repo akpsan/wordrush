@@ -99,6 +99,8 @@ export interface GameOverPanelProps {
   readonly onPlayAgain: () => void;
   /** Vs AI: the person's wins against this opponent, including this game. */
   readonly aiWins?: number;
+  /** Today's game: days in a row played, added to the share text from 2. */
+  readonly dailyStreak?: number;
   /** Vs AI: open the setup sheet. */
   readonly onChangeOpponent?: () => void;
   /** Vs AI: back to the menu. */
@@ -106,7 +108,7 @@ export interface GameOverPanelProps {
 }
 
 
-export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onChangeOpponent, onMenu }: GameOverPanelProps) {
+export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dailyStreak, onChangeOpponent, onMenu }: GameOverPanelProps) {
   const { title, sub, score } = headline(game, match);
   const winner = game.result!.winner;
   const words = (p: Player) => game.words.filter((w) => w.player === p).length;
@@ -117,7 +119,7 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
   if (game.result!.reason === 'full-board') rows.reverse();
   if (hintsUsed) rows.push([t('over.stats.hints'), hintsUsed[0], hintsUsed[1]]);
   const day = dailyDay(match);
-  const shareLine = shareTextFor(game, match, title);
+  const shareLine = shareTextFor(game, match, title, dailyStreak ?? 0);
   return (
     <div className="panel">
       {day && (
@@ -197,12 +199,13 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, onC
  * What Share result sends. Today's game says the day and how it went, without the words, so it
  * doesn't spoil the game for anyone who hasn't played it yet.
  */
-function shareTextFor(game: GameState, match: Match, title: string): string {
+function shareTextFor(game: GameState, match: Match, title: string, streak: number): string {
   if (match.mode !== 'ai' || !match.daily || !game.result) return t('over.share.text', { title: title.replace(/\*\*/g, '') });
   const day = dailyDay(match)!;
   const n = game.words.filter((w) => w.player === match.human).length;
   const won = game.result.winner === match.human;
-  return t(won ? 'daily.share.won' : 'daily.share.lost', { ...aiParams(match), day, n });
+  const line = t(won ? 'daily.share.won' : 'daily.share.lost', { ...aiParams(match), day, n });
+  return streak >= 2 ? line + t('daily.share.streak', { n: streak }) : line;
 }
 
 /** Share result: shares (or copies) the text, then says "Copied!" for two seconds. */
