@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { getLexicon } from '../dictionary';
 import type { GameState } from '../engine';
 import { clearSavedGame, FRIEND, GameScreen, loadSavedGame, type Match, type SavedSession } from '../features/game';
-import { dailyKey, dailyMatch, loadDailyResult, recordDaily } from '../features/daily';
+import { dailyKey, dailyMatch, loadDailyResult, loadStreak, recordDaily, streakOn } from '../features/daily';
 import { MenuScreen } from '../features/menu';
 import { SettingsProvider } from '../features/settings';
 import {
@@ -43,6 +43,7 @@ export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [aiSetup, setAiSetup] = useState<AiSetup | null>(loadAiSetup);
   const [records, setRecords] = useState<AiRecords>(loadRecords);
+  const [streak, setStreak] = useState(loadStreak);
   // Re-read the saved game whenever the menu or tutorial is shown (a game may have just been saved or finished).
   const saved = useMemo(() => (screen.name !== 'game' ? loadSavedGame(lex) : null), [screen, lex]);
   // Today's result, re-read with the menu too (a daily game may have just finished, or the day changed).
@@ -73,7 +74,10 @@ export default function App() {
     if (match.mode !== 'ai' || !game.result) return;
     const won = game.result.winner === match.human;
     setRecords((r) => recordGame(r, match.level, won));
-    if (match.daily) recordDaily({ day: match.daily, won, words: game.words.filter((w) => w.player === match.human).length });
+    if (match.daily) {
+      recordDaily({ day: match.daily, won, words: game.words.filter((w) => w.player === match.human).length });
+      setStreak(loadStreak());
+    }
   };
 
   const game = screen.name === 'game' ? screen : null;
@@ -90,6 +94,7 @@ export default function App() {
           lastMode={progress.lastMode}
           records={records}
           daily={daily}
+          dailyStreak={streakOn(streak, dailyKey())}
           showSetup={screen.showSetup}
           onContinue={() => saved && continueGame(saved)}
           onPlayAi={playAi}
@@ -108,6 +113,7 @@ export default function App() {
           onHelp={() => setScreen({ name: 'tutorial' })}
           onGameOver={onGameOver}
           aiWins={gameMatch.mode === 'ai' ? records[gameMatch.level].wins : undefined}
+          dailyStreak={gameMatch.mode === 'ai' && gameMatch.daily ? streakOn(streak, gameMatch.daily) : undefined}
           onRematch={
             gameMatch.mode !== 'ai'
               ? undefined

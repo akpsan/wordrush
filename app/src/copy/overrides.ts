@@ -140,10 +140,12 @@ const missing = {
   // Today's game (Daily game, 2026-12-04): the same vs-AI game for everyone each day.
   'menu.daily.title': "Today's game",
   'menu.daily.sub': 'Same game for everyone · vs {ai}',
-  'menu.daily.sub.won': 'You won with {n} words · replay',
+  'menu.daily.sub.won': 'Won in {n} words · replay',
   'menu.daily.sub.lost': '{ai} won today · replay',
   'daily.share.won': "WordRush · today's game, {day}: I boxed {ai} in with {n} words",
   'daily.card.badge': 'Today',
+  'menu.daily.streak': '{n} days',
+  'daily.share.streak': ' · {n}-day streak',
   'daily.over.again': 'Play again',
   'daily.over.label': "Today's game · {day}",
   'daily.over.won.title': "You won today's game!",
