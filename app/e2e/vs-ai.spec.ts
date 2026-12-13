@@ -146,3 +146,18 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('Pip won today · replay');
   await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('3 days');
 });
+
+test("today's game moves on at midnight while the menu is open", async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-14T23:58:00') });
+  await openApp(page, 'returning');
+  const daily = page.getByRole('button', { name: /Today's game/ });
+  await daily.click();
+  await expect(feedback(page)).toHaveText('End your word in the bottom-right corner', AI_TURN);
+  await page.getByRole('button', { name: 'Give up' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+  await expect(daily).toContainText('Pip won today · replay');
+  // Past midnight, without a reload: the new day's game is waiting.
+  await page.clock.runFor('03:00');
+  await expect(daily).toContainText('Same game for everyone · vs Pip');
+});

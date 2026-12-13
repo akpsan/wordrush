@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { getLexicon } from '../dictionary';
 import type { GameState } from '../engine';
 import { clearSavedGame, FRIEND, GameScreen, loadSavedGame, type Match, type SavedSession } from '../features/game';
-import { dailyKey, dailyMatch, loadDailyResult, loadStreak, recordDaily, streakOn } from '../features/daily';
+import { dailyMatch, loadDailyResult, loadStreak, recordDaily, streakOn, useToday } from '../features/daily';
 import { MenuScreen } from '../features/menu';
 import { SettingsProvider } from '../features/settings';
 import {
@@ -47,7 +47,9 @@ export default function App() {
   // Re-read the saved game whenever the menu or tutorial is shown (a game may have just been saved or finished).
   const saved = useMemo(() => (screen.name !== 'game' ? loadSavedGame(lex) : null), [screen, lex]);
   // Today's result, re-read with the menu too (a daily game may have just finished, or the day changed).
-  const daily = useMemo(() => (screen.name === 'menu' ? loadDailyResult(dailyKey()) : null), [screen]);
+  // Today's day, kept current past midnight, so a menu left open moves on to the new day's game.
+  const today = useToday();
+  const daily = useMemo(() => (screen.name === 'menu' ? loadDailyResult(today) : null), [screen, today]);
 
   // Functional update: the tutorial's last button and the game it starts both update progress.
   const updateProgress = (patch: Partial<Progress>) =>
@@ -68,7 +70,7 @@ export default function App() {
     openGame(null, aiMatch(setup));
   };
   const continueGame = (game: SavedSession) => openGame(game, game.match);
-  const playDaily = (day: string = dailyKey()) => openGame(null, dailyMatch(day));
+  const playDaily = (day: string = today) => openGame(null, dailyMatch(day));
 
   const onGameOver = (game: GameState, match: Match) => {
     if (match.mode !== 'ai' || !game.result) return;
@@ -94,7 +96,7 @@ export default function App() {
           lastMode={progress.lastMode}
           records={records}
           daily={daily}
-          dailyStreak={streakOn(streak, dailyKey())}
+          dailyStreak={streakOn(streak, today)}
           showSetup={screen.showSetup}
           onContinue={() => saved && continueGame(saved)}
           onPlayAi={playAi}
