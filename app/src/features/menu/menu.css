@@ -68,3 +68,7 @@
 .mboard.hex>.cell,.mboard.hex>.hexslot{position:absolute;aspect-ratio:auto}
 .mboard.hex>.cell:where(:not(.a,.b)){background:transparent;box-shadow:none}
 .mboard.hex .cell,.desk .mboard.hex .cell{font-size:calc(100cqw / var(--W) * .5)}
+
+/* App: Today's game not yet played today stands out: an accent border and a dot after its title. */
+.mbtn.daily.new{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
+.mbtn.daily.new .mt b::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--p);vertical-align:middle}

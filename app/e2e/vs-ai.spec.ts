@@ -109,7 +109,9 @@ test("today's game: the same opening for everyone, on hex, and the first result 
       await p.reload();
       await expect(p.getByRole('button', { name: /Today's game/ })).toContainText('2 days');
     }
-    await expect(p.getByRole('button', { name: /Today's game/ })).toContainText('Same game for everyone · vs Pip');
+    // Not played yet today: the button is marked new; beside a streak pill its line is the short one.
+    await expect(p.getByRole('button', { name: /Today's game/ })).toContainText(p === page ? 'New today · vs Pip' : 'Same game for everyone · vs Pip');
+    await expect(p.locator('.mbtn.daily.new')).toBeVisible();
     await p.getByRole('button', { name: /Today's game/ }).click();
     await expect(p.locator('.board.hex')).toBeVisible();
     await expect(p.locator('.pl.cpu')).toContainText('Pip');
@@ -145,6 +147,7 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('button', { name: 'Back to menu' }).click();
   await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('Pip won today · replay');
   await expect(page.getByRole('button', { name: /Today's game/ })).toContainText('3 days');
+  await expect(page.locator('.mbtn.daily.new')).toHaveCount(0);
 });
 
 test("today's game moves on at midnight while the menu is open", async ({ page }) => {
