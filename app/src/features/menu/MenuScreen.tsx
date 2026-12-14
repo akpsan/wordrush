@@ -86,9 +86,10 @@ function ContinueSummary({ saved }: { saved: SavedSession }) {
   );
 }
 
-function dailySubtitle(daily: DailyResult | null): string {
+function dailySubtitle(daily: DailyResult | null, streak: number): string {
   const ai = aiName(DAILY_LEVEL);
-  if (!daily) return t('menu.daily.sub', { ai });
+  // Not played yet today. Beside a streak pill the short line keeps the button to one line at 360px.
+  if (!daily) return t(streak >= 2 ? 'menu.daily.sub.streak' : 'menu.daily.sub', { ai });
   return daily.won ? t('menu.daily.sub.won', { n: daily.words }) : t('menu.daily.sub.lost', { ai });
 }
 
@@ -165,11 +166,12 @@ export function MenuScreen(props: MenuScreenProps) {
     </button>
   );
   const dailyButton = (
-    <button type="button" key="daily" className="mbtn" onClick={() => begin({ mode: 'daily' })}>
+    // An accent and a dot until today's game is played, so a new day's game stands out.
+    <button type="button" key="daily" className={daily ? 'mbtn' : 'mbtn daily new'} onClick={() => begin({ mode: 'daily' })}>
       <Icon name="calendar" />
       <span className="mt">
         <b>{t('menu.daily.title')}</b>
-        <span>{dailySubtitle(daily)}</span>
+        <span>{dailySubtitle(daily, dailyStreak)}</span>
       </span>
       {dailyStreak >= 2 && <span className="mpill">{t('menu.daily.streak', { n: dailyStreak })}</span>}
     </button>
