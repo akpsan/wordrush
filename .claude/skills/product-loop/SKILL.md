@@ -14,7 +14,7 @@ description: Run one product cycle for WordRush as its product manager - discove
 ## One cycle
 
 1. **Discover** (cheap first: text output before screenshots). **Backlog first:** while the backlog has an item marked Next or Planned that fits the run's budget, skip the rest of this step: read `docs/product.md`, then go straight to Decide. Only brainstorm new items when nothing on the backlog fits, and never build an item added in the same run.
-   - Play the game: a first-timer path (menu, tutorial, first AI game) and a returning path, at phone (390x844) and desktop (1440x900). Note friction: unclear moments, dead ends, waiting, missing feedback, anything that isn't fun.
+   - Play the game: a first-timer path (menu, tutorial, first AI game) and a returning path, at phone (390x844) and desktop (1440x900). Note friction: unclear moments, dead ends, waiting, missing feedback, anything that isn't fun. `app/scripts/playtest.ts` plays the tutorial, the three AIs, pass and play and (with `--daily`) Today's game at three sizes and reports errors, layout shifts, overflow and AI waits; keep its wait definition so nights stay comparable.
    - Game health: simulator and AI calibration (`sim/CLAUDE.md`, `app/scripts/calibrate-ai.ts`). Look at fairness, game length, early losses, how often a weaker vocabulary gets stuck.
    - Market: a few web searches on what makes casual word and puzzle games sticky. Take mechanics and genre conventions only; never copy a specific game's name, art or levels.
    - Write each finding to Insights (`docs/product.md`) with its evidence and date.

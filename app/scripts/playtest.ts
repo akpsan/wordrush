@@ -87,12 +87,13 @@ const feedback = (page: Page) =>
     .then((t) => t.join(' ').trim())
     .catch(() => '');
 
-/** A letter key: own letters are labelled "E, one of your letters". */
-const key = (page: Page, ch: string) => page.locator('.kb').getByRole('button', { name: new RegExp(`^${ch.toUpperCase()}(,|$)`) });
+/** A letter key, by the letter it shows (its label varies: "E, one of your letters"). */
+const key = (page: Page, ch: string) => page.locator('.kb button.key', { hasText: new RegExp(`^${ch.toUpperCase()}$`) });
 
 async function typeWord(page: Page, word: string, phone: boolean) {
   for (const ch of word) {
-    if (phone) await key(page, ch).tap();
+    // force: the key to press next pulses, and Playwright would wait for it to stop moving.
+    if (phone) await key(page, ch).tap({ force: true });
     else await page.keyboard.press(ch);
   }
 }
@@ -202,23 +203,25 @@ async function tutorial(page: Page, phone: boolean): Promise<string[]> {
   try {
     await step('open', () => page.getByRole('button', { name: /Learn to play/ }).click());
     await step("let's go", () => page.getByRole('button', { name: "Let's go" }).click());
+    // The tutorial has its own Play and Flip buttons under the keyboard.
+    const play = () => (phone ? page.locator('.actions .btn.pri').tap({ force: true }) : page.keyboard.press('Enter'));
     await step('TEA', async () => {
       await typeWord(page, 'tea', phone);
-      await submit(page, phone);
+      await play();
     });
     await step('your turn 1', () => page.getByRole('button', { name: 'Your turn' }).click());
     await step('ARM', async () => {
       await typeWord(page, 'arm', phone);
       for (let i = 0; i < 4 && !(await page.getByRole('status').filter({ hasText: 'ARM fits!' }).isVisible()); i++) {
-        if (phone) await page.getByRole('button', { name: /next spot/i }).tap();
+        if (phone) await page.locator('.actions .btn.sec').tap({ force: true });
         else await page.keyboard.press('Space');
       }
-      await submit(page, phone);
+      await play();
     });
     await step('your turn 2', () => page.getByRole('button', { name: 'Your turn' }).click());
     await step('CAR', async () => {
       await typeWord(page, 'car', phone);
-      await submit(page, phone);
+      await play();
     });
     await step('SEA', async () => {
       await typeWord(page, 'sea', phone);
@@ -227,7 +230,7 @@ async function tutorial(page: Page, phone: boolean): Promise<string[]> {
     await step('got it', () => page.getByRole('button', { name: 'Got it' }).click());
     await step('RACE', async () => {
       await typeWord(page, 'race', phone);
-      await submit(page, phone);
+      await play();
       await page.getByText('Boxed in', { exact: true }).waitFor({ timeout: 5000 });
     });
     notes.push(`done in ${Date.now() - t0}ms`);
