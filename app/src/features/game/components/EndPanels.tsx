@@ -80,10 +80,11 @@ function aiHeadline(game: GameState, match: AiMatch): { title: string; sub: stri
       const daily = match.daily !== undefined;
       return won
         ? { title: t(daily ? 'daily.over.won.title' : 'cpu.over.won.title', params), sub: t('cpu.over.won.sub', { WORD, n }), score: '' }
-        : { title: t(daily ? 'daily.over.lost.title' : 'cpu.over.lost.title', params), sub: t('cpu.over.lost.sub', { WORD, n }), score: '' };
+        : { title: t(daily ? 'daily.over.lost.title' : 'cpu.over.lost.title', params), sub: t(daily ? 'daily.over.lost.sub' : 'cpu.over.lost.sub', { WORD, n }), score: '' };
     }
     case 'gave-up':
-      return { title: t('cpu.over.gaveup.title'), sub: t('cpu.over.gaveup.sub', params), score: '' };
+      // Today's game's button says Play again, so its line does too.
+      return { title: t('cpu.over.gaveup.title'), sub: t(match.daily ? 'daily.over.gaveup.sub' : 'cpu.over.gaveup.sub', params), score: '' };
     case 'full-board':
       return { title: won ? t('cpu.over.full.won') : t('cpu.over.full.lost', params), sub: '', score: `${sa} – ${sb}` };
   }

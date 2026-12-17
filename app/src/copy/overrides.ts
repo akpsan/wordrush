@@ -148,6 +148,8 @@ const missing = {
   'menu.daily.streak': '{n} days',
   'daily.share.streak': ' · {n}-day streak',
   'daily.over.again': 'Play again',
+  'daily.over.lost.sub': '{WORD} ran out of room on turn {n}. Play again?',
+  'daily.over.gaveup.sub': '{ai} takes this one. Play again?',
   'daily.over.label': "Today's game · {day}",
   'daily.over.won.title': "You won today's game!",
   'daily.over.lost.title': "{ai} won today's game",
