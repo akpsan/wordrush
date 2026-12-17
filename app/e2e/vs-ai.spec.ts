@@ -131,6 +131,7 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('button', { name: 'Give up' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
   await expect(page.locator('.panel')).toContainText(/Today's game · \S/);
+  await expect(page.locator('.panel')).toContainText('Pip takes this one. Play again?');
   // The opponent is fixed: Share result is a button next to Play again, and there's no Change difficulty.
   await expect(page.locator('.panel .orow').getByRole('button', { name: 'Share result' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Change difficulty' })).toHaveCount(0);
