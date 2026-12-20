@@ -4,6 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { aiName, t } from '../copy';
 import { getLexicon } from '../dictionary';
 import type { GameState } from '../engine';
 import { clearSavedGame, FRIEND, GameScreen, loadSavedGame, type Match, type SavedSession } from '../features/game';
@@ -21,6 +22,7 @@ import {
   type AiSetup,
 } from '../features/setup';
 import { TutorialScreen } from '../features/tutorial';
+import { loadMilestones, newMilestones, saveMilestones, type Milestone } from './milestones';
 import { loadProgress, saveProgress, type Progress } from './progress';
 
 type Screen =
@@ -37,6 +39,13 @@ const aiMatch = (setup: AiSetup): Match => ({
   seed: Math.floor(Math.random() * 2 ** 31),
 });
 
+/** The results' line for a milestone reached for the first time. */
+function milestoneLine(m: Milestone): string {
+  if (m === 'streak-7' || m === 'streak-3') return t('milestone.streak', { n: m === 'streak-7' ? 7 : 3 });
+  if (m === 'daily-win') return t('milestone.daily');
+  return t('milestone.win', { ai: aiName(m === 'win-easy' ? 'easy' : m === 'win-medium' ? 'medium' : 'hard') });
+}
+
 export default function App() {
   const lex = getLexicon();
   const [screen, setScreen] = useState<Screen>({ name: 'menu' });
@@ -44,6 +53,8 @@ export default function App() {
   const [aiSetup, setAiSetup] = useState<AiSetup | null>(loadAiSetup);
   const [records, setRecords] = useState<AiRecords>(loadRecords);
   const [streak, setStreak] = useState(loadStreak);
+  // The milestone the game just over reached for the first time, for its results.
+  const [milestone, setMilestone] = useState<Milestone | null>(null);
   // Re-read the saved game whenever the menu or tutorial is shown (a game may have just been saved or finished).
   const saved = useMemo(() => (screen.name !== 'game' ? loadSavedGame(lex) : null), [screen, lex]);
   // Today's result, re-read with the menu too (a daily game may have just finished, or the day changed).
@@ -62,6 +73,7 @@ export default function App() {
   const openGame = (saved: SavedSession | null, match: Match) => {
     if (!saved) clearSavedGame();
     updateProgress({ hasPlayed: true, lastMode: match.mode });
+    setMilestone(null);
     setScreen({ name: 'game', saved, match, id: Date.now() });
   };
   const playAi = (setup: AiSetup) => {
@@ -75,10 +87,20 @@ export default function App() {
   const onGameOver = (game: GameState, match: Match) => {
     if (match.mode !== 'ai' || !game.result) return;
     const won = game.result.winner === match.human;
+    const winsBefore = records[match.level].wins;
     setRecords((r) => recordGame(r, match.level, won));
+    let streakNow = 0;
     if (match.daily) {
       recordDaily({ day: match.daily, won, words: game.words.filter((w) => w.player === match.human).length });
-      setStreak(loadStreak());
+      const s = loadStreak();
+      setStreak(s);
+      streakNow = streakOn(s, match.daily);
+    }
+    const earned = loadMilestones();
+    const fresh = newMilestones(earned, { level: match.level, won, winsBefore, daily: match.daily !== undefined, streak: streakNow });
+    if (fresh.length) {
+      saveMilestones(new Set([...earned, ...fresh]));
+      setMilestone(fresh[0]!);
     }
   };
 
@@ -116,6 +138,7 @@ export default function App() {
           onGameOver={onGameOver}
           aiWins={gameMatch.mode === 'ai' ? records[gameMatch.level].wins : undefined}
           dailyStreak={gameMatch.mode === 'ai' && gameMatch.daily ? streakOn(streak, gameMatch.daily) : undefined}
+          milestone={milestone ? milestoneLine(milestone) : undefined}
           onRematch={
             gameMatch.mode !== 'ai'
               ? undefined
