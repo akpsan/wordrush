@@ -132,6 +132,8 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
   await expect(page.locator('.panel')).toContainText(/Today's game · \S/);
   await expect(page.locator('.panel')).toContainText('Pip takes this one. Play again?');
+  // The 2-day streak became 3: a milestone, said once on these results.
+  await expect(page.locator('.panel .milestone')).toHaveText('New: a 3-day streak!');
   // The opponent is fixed: Share result is a button next to Play again, and there's no Change difficulty.
   await expect(page.locator('.panel .orow').getByRole('button', { name: 'Share result' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Change difficulty' })).toHaveCount(0);
