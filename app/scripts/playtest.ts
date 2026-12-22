@@ -11,6 +11,8 @@
  * Env: PW_CHROMIUM sets Chromium's path (cloud sessions: /opt/pw-browsers/chromium); SHOTS caps the
  * screenshots (default 6). Writes report-<viewport>[-daily].json and a few screenshots to outDir.
  *
+ * After each game it presses See results and reads the results (title, milestone line, whether the panel fits).
+ *
  * AI wait: from tapping (or pressing) Play until the entry is empty and the AI isn't thinking, which
  * includes the AI's pacing and the reveal of its word. Keep this definition so nights stay comparable.
  */
@@ -49,6 +51,8 @@ interface GameReport {
   readonly overflows?: number;
   readonly texts?: readonly string[];
   readonly endText?: string;
+  /** The results panel, opened with See results: its text, any milestone line, and whether it fits on screen. */
+  readonly results?: { readonly title: string; readonly text: string; readonly milestone: string | null; readonly fits: boolean };
   readonly error?: string;
 }
 
@@ -179,9 +183,28 @@ async function playGame(page: Page, label: string, phone: boolean, vsAi: boolean
   const ended = await isOver(page);
   // Let the last word finish appearing, as a person would watch it (the game is recorded after that).
   await page.waitForTimeout(1500);
-  if (ended && label.includes('360') && /hard|friend|daily/.test(label)) await shot(page, `${label}-end`);
   const endText = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300);
-  return { label, ended, plies, aiWaitsMs: waits, shifts, overflows: overflowTurns, texts: [...texts], endText };
+  const results = ended ? await openResults(page) : undefined;
+  if (ended && label.includes('360') && /hard|friend|daily/.test(label)) await shot(page, `${label}-results`);
+  return { label, ended, plies, aiWaitsMs: waits, shifts, overflows: overflowTurns, texts: [...texts], endText, results };
+}
+
+/** Open the results the way a person does (See results on the Boxed in panel) and read them. */
+async function openResults(page: Page): Promise<GameReport['results']> {
+  const see = page.getByRole('button', { name: 'See results' });
+  if (await see.isVisible().catch(() => false)) await see.click();
+  await page.locator('.panel').waitFor({ timeout: 5000 });
+  return page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>('.panel')!;
+    const r = panel.getBoundingClientRect();
+    const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+    return {
+      title: clean(panel.querySelector<HTMLElement>('.otitle')?.innerText),
+      text: clean(panel.innerText).slice(0, 300),
+      milestone: clean(panel.querySelector<HTMLElement>('.milestone')?.innerText) || null,
+      fits: r.top >= 0 && r.bottom <= innerHeight + 1 && document.documentElement.scrollHeight <= innerHeight + 1,
+    };
+  });
 }
 
 /** Start a new game from the menu, confirming "Start a new game?" if one is saved. */
