@@ -38,3 +38,9 @@
 /* App: on narrow phones (360px) keep two-button rows like "Change difficulty · Rematch" on one line. */
 @media (max-width:374px){.orow .btn{font-size:14px;padding:0 8px;white-space:nowrap}}
 .olinks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+
+/* A milestone reached for the first time: its own accent (the screen's, the winner's colour) on a tinted
+   pill, with a short pop-in, so it doesn't read like the record line under it. Reduced motion: no pop. */
+.panel .reclabel.milestone{align-self:flex-start;color:var(--pText);background:var(--pTint);padding:4px 10px 4px 8px;border-radius:999px;font-weight:800;animation:milestone-pop .35s ease-out}
+.panel .reclabel.milestone .ico{color:var(--pText)}
+@keyframes milestone-pop{0%{opacity:0;transform:scale(.92)}70%{opacity:1;transform:scale(1.03)}100%{transform:scale(1)}}
