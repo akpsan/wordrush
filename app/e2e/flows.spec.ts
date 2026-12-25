@@ -59,6 +59,9 @@ test('giving up asks first, then the opponent wins', async ({ page }) => {
   await page.getByRole('button', { name: 'Give up' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
   await expect(page.getByText('Orange gave up')).toBeVisible();
+  // The line matches the button under it.
+  await expect(page.getByText('Blue takes this one. Play again?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
 });
 
 test('a word that does not work explains why, and nothing is played', async ({ page }) => {
