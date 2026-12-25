@@ -57,13 +57,14 @@ const changed = {
 
 /**
  * Pass and play on one device: both players are "you", so results are told in the third person.
- * Same voice as the deck's "you" versions (over.lost.*, over.won.*, over.gaveup.*).
+ * Same voice as the deck's "you" versions (over.lost.*, over.won.*, over.gaveup.*). The lines end
+ * "Play again?" to match the results' Play again button (2026-12-26).
  */
 const passAndPlay = {
   'over.boxed.title': '{winner} boxed {loser} in!',
-  'over.boxed.sub': '{WORD} ran out of room on turn {n}. Rematch?',
+  'over.boxed.sub': '{WORD} ran out of room on turn {n}. Play again?',
   'over.gaveup.title.pp': '{loser} gave up',
-  'over.gaveup.sub.pp': '{winner} takes this one. Up for a rematch?',
+  'over.gaveup.sub.pp': '{winner} takes this one. Play again?',
   'boxed.continue.aria': 'See results',
 } as const;
 
