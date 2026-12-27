@@ -4,6 +4,7 @@ import { otherPlayer, squares, type GameState, type Player } from '../../../engi
 import { aiParams, dailyDay, type AiMatch, type Match } from '../model/match';
 import { Icon } from '../../../ui/Icon';
 import { RichText } from '../../../ui/RichText';
+import { appLink } from '../../../platform/link';
 import { shareText, type ShareOutcome } from '../../../platform/share';
 import '../styles/panels.css';
 
@@ -173,7 +174,7 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dai
           {match.daily ? (
             // Today's game: the opponent is fixed, so sharing replaces Change difficulty.
             <div className="orow">
-              <ShareButton text={shareLine} className="btn sec" />
+              <ShareButton text={shareLine} url={appLink('daily')} className="btn sec" />
               <button type="button" className="btn pri" onClick={onPlayAgain}>
                 <Icon name="flip" />
                 {t('daily.over.again')}
@@ -218,7 +219,8 @@ function shareTextFor(game: GameState, match: Match, title: string, streak: numb
 }
 
 /** Share result: shares (or copies) the text, then says "Copied!" for two seconds. */
-function ShareButton({ text, className }: { text: string; className: string }) {
+/** url: where the shared link goes; today's game links straight to it (…/?daily). */
+function ShareButton({ text, url = appLink(), className }: { text: string; url?: string; className: string }) {
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
   useEffect(() => {
     if (outcome !== 'copied' && outcome !== 'failed') return;
@@ -226,7 +228,7 @@ function ShareButton({ text, className }: { text: string; className: string }) {
     return () => clearTimeout(id);
   }, [outcome]);
   const share = async () => {
-    setOutcome(await shareText(text, location.origin));
+    setOutcome(await shareText(text, url));
   };
   const label = outcome === 'copied' ? t('over.share.copied') : outcome === 'failed' ? t('over.share.failed') : t('over.share');
   return (

@@ -141,6 +141,8 @@ test("today's game: the same opening for everyone, on hex, and the first result 
   const shared = await page.evaluate(() => (window as unknown as { shared: string }).shared);
   // The day and the result, never the words.
   expect(shared.split('\n')[0]).toMatch(/^WordRush · today's game, [^:]+: Pip won this time · 3-day streak$/);
+  // The link opens today's game.
+  expect(shared.split('\n')[1]).toMatch(/\/\?daily$/);
 
   // A replay doesn't replace the day's first result.
   await page.getByRole('button', { name: 'Play again' }).click();
@@ -166,4 +168,18 @@ test("today's game moves on at midnight while the menu is open", async ({ page }
   // Past midnight, without a reload: the new day's game is waiting.
   await page.clock.runFor('03:00');
   await expect(daily).toContainText('Same game for everyone · vs Pip');
+});
+
+test("a shared daily link opens today's game for a returning player, and shows it to a new one", async ({ page, browser }) => {
+  await openApp(page, 'returning');
+  await page.goto('/?daily');
+  await expect(page.locator('.pl.cpu')).toContainText('Today');
+  await expect(feedback(page)).toHaveText('End your word in the bottom-right corner', AI_TURN);
+  expect(new URL(page.url()).search).toBe(''); // the flag is used once: a reload doesn't start it again
+
+  const newcomer = await browser.newPage();
+  await newcomer.goto('/?daily');
+  await expect(newcomer.getByRole('button', { name: /Learn to play/ })).toBeVisible();
+  await expect(newcomer.getByRole('button', { name: /Today's game/ })).toBeVisible();
+  await newcomer.close();
 });
