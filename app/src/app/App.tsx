@@ -6,9 +6,9 @@
 import { useMemo, useState } from 'react';
 import { aiName, t } from '../copy';
 import { getLexicon } from '../dictionary';
-import type { GameState } from '../engine';
+import type { GameState, Lexicon } from '../engine';
 import { clearSavedGame, FRIEND, GameScreen, loadSavedGame, type Match, type SavedSession } from '../features/game';
-import { dailyMatch, loadDailyResult, loadStreak, recordDaily, streakOn, useToday } from '../features/daily';
+import { dailyKey, dailyMatch, loadDailyResult, loadStreak, recordDaily, streakOn, useToday } from '../features/daily';
 import { MenuScreen } from '../features/menu';
 import { SettingsProvider } from '../features/settings';
 import {
@@ -22,6 +22,7 @@ import {
   type AiSetup,
 } from '../features/setup';
 import { TutorialScreen } from '../features/tutorial';
+import { takeLinkFlag } from '../platform/link';
 import { loadMilestones, newMilestones, saveMilestones, type Milestone } from './milestones';
 import { loadProgress, saveProgress, type Progress } from './progress';
 
@@ -46,10 +47,27 @@ function milestoneLine(m: Milestone): string {
   return t('milestone.win', { ai: aiName(m === 'win-easy' ? 'easy' : m === 'win-medium' ? 'medium' : 'hard') });
 }
 
+/**
+ * Where a shared daily link lands. A returning player goes into today's game, continuing it if it's the
+ * game in progress; another game in progress isn't replaced (the menu shows, with Today's game on it).
+ * A first-time player sees the first-launch menu, which then shows Today's game too.
+ */
+function invitedScreen(lex: Lexicon, progress: Progress): Screen {
+  if (!progress.tutorialSeen && !progress.hasPlayed) return { name: 'menu' };
+  const today = dailyKey();
+  const saved = loadSavedGame(lex);
+  if (saved?.match.mode === 'ai' && saved.match.daily === today) return { name: 'game', saved, match: saved.match, id: Date.now() };
+  if (saved) return { name: 'menu' };
+  clearSavedGame();
+  return { name: 'game', saved: null, match: dailyMatch(today), id: Date.now() };
+}
+
 export default function App() {
   const lex = getLexicon();
-  const [screen, setScreen] = useState<Screen>({ name: 'menu' });
   const [progress, setProgress] = useState<Progress>(loadProgress);
+  // Opened from a shared daily result (…/?daily): a returning player goes straight to today's game.
+  const [dailyInvite] = useState(() => takeLinkFlag('daily'));
+  const [screen, setScreen] = useState<Screen>(() => (dailyInvite ? invitedScreen(lex, progress) : { name: 'menu' }));
   const [aiSetup, setAiSetup] = useState<AiSetup | null>(loadAiSetup);
   const [records, setRecords] = useState<AiRecords>(loadRecords);
   const [streak, setStreak] = useState(loadStreak);
@@ -113,6 +131,7 @@ export default function App() {
         <MenuScreen
           lex={lex}
           firstLaunch={!progress.tutorialSeen && !progress.hasPlayed}
+          dailyInvite={dailyInvite}
           saved={saved}
           aiSetup={aiSetup}
           lastMode={progress.lastMode}

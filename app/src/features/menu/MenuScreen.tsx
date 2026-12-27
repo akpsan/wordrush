@@ -24,6 +24,8 @@ export interface MenuScreenProps {
   readonly lex: Lexicon;
   /** No game played and the tutorial not seen yet. */
   readonly firstLaunch: boolean;
+  /** Opened from a shared daily link: show Today's game even on first launch. */
+  readonly dailyInvite?: boolean;
   /** The game in progress, if any. */
   readonly saved: SavedSession | null;
   /** The last Play vs AI setup, or null if never played vs AI. */
@@ -178,7 +180,7 @@ export function MenuScreen(props: MenuScreenProps) {
   );
   const modes = primary === 'friend' ? [friendButton, aiButton] : [aiButton, friendButton];
   // Today's game comes after the two modes, once the player knows the game (not on first launch).
-  if (!firstLaunch) modes.push(dailyButton);
+  if (!firstLaunch || props.dailyInvite) modes.push(dailyButton);
 
   return (
     <Frame theme={theme} layout={desk ? 'desk' : 'phone'} accent={0} className="menu">
