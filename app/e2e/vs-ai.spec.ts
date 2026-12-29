@@ -183,3 +183,33 @@ test("a shared daily link opens today's game for a returning player, and shows i
   await expect(newcomer.getByRole('button', { name: /Today's game/ })).toBeVisible();
   await newcomer.close();
 });
+
+test('a challenge link starts the same game for a friend', async ({ page, browser }) => {
+  await openApp(page, 'returning', { board: 'square' });
+  await page.getByRole('button', { name: /Play vs AI/ }).click();
+  await setup(page).getByRole('button', { name: 'Juno', exact: true }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
+  await expect(feedback(page)).toHaveText('End your word in the bottom-right corner', AI_TURN);
+  const opening = await aiWord(page);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (s: string) => ((window as unknown as { shared: string }).shared = s, Promise.resolve()) }, configurable: true });
+  });
+  await page.getByRole('button', { name: 'Give up' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
+  await page.getByRole('button', { name: 'Share result' }).click();
+  const [line, link] = (await page.evaluate(() => (window as unknown as { shared: string }).shared)).split('\n');
+  expect(line).toBe('Juno boxed me in on WordRush. Can you beat Juno in this same game?');
+  expect(link).toMatch(/\?challenge=medium-\d+-1-square$/);
+
+  // A friend on another device, with the hex board setting: the same game, on the sharer's board.
+  const friend = await browser.newPage();
+  await openApp(friend, 'returning', { board: 'hex' });
+  await friend.goto(new URL(link!).pathname + new URL(link!).search);
+  await expect(friend.locator('.pl.cpu')).toContainText('Juno');
+  await expect(feedback(friend)).toHaveText('End your word in the bottom-right corner', AI_TURN);
+  await expect(friend.locator('.board.hex')).toHaveCount(0);
+  expect(await aiWord(friend)).toBe(opening);
+  expect(new URL(friend.url()).search).toBe('');
+  await friend.close();
+});

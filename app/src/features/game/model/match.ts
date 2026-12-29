@@ -6,7 +6,8 @@
 
 import { aiLevelName, aiName, playerName } from '../../../copy';
 import type { Player } from '../../../engine';
-import type { Level } from '../../../ai';
+import { LEVELS, type Level } from '../../../ai';
+import type { Shape } from '../../../engine';
 
 /** Who goes first in a vs-AI game, as chosen in setup. Random is resolved when the game starts. */
 export type FirstChoice = 'you' | 'ai' | 'random';
@@ -24,6 +25,8 @@ export type Match =
       readonly seed: number;
       /** Today's game: the day it belongs to ("2026-12-04"). Played on hex whatever the board setting. */
       readonly daily?: string;
+      /** The board, when the game fixes it (a challenge plays on the sharer's board); otherwise the Board setting. */
+      readonly board?: Shape;
     };
 
 export type AiMatch = Extract<Match, { mode: 'ai' }>;
@@ -41,6 +44,20 @@ export const nameOf = (m: Match, p: Player): string => (m.mode === 'ai' && m.hum
 /** Today's game's day for display ("Dec 8" or "8 Dec", by locale), or null for any other game. */
 export const dailyDay = (m: Match): string | null =>
   m.mode === 'ai' && m.daily ? new Date(`${m.daily}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null;
+
+/**
+ * A challenge: the same vs-AI game for a friend, as a short code for a link (level-seed-colour-board,
+ * e.g. "easy-12345-0-hex"). The AI's choices are seeded per turn, so the same words get the same replies.
+ */
+export const challengeCode = (m: AiMatch, board: Shape): string => `${m.level}-${m.seed}-${m.human}-${board}`;
+
+/** The game a challenge code starts, or null if the code is damaged. */
+export function challengeMatch(code: string): AiMatch | null {
+  const [level, seed, human, board] = code.split('-');
+  if (!LEVELS.includes(level as Level) || !/^\d{1,10}$/.test(seed ?? '') || (human !== '0' && human !== '1') || (board !== 'hex' && board !== 'square')) return null;
+  const h = human === '0' ? 0 : 1;
+  return { mode: 'ai', level: level as Level, human: h, first: h === 0 ? 'you' : 'ai', seed: Number(seed), board };
+}
 
 /** The AI's name and difficulty, for copy with {ai} and {level}. */
 export const aiParams = (m: AiMatch) => ({ ai: aiName(m.level), level: aiLevelName(m.level) });

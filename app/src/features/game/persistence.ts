@@ -67,7 +67,8 @@ function readMatch(raw: unknown): Match | null {
     (m.human === 0 || m.human === 1) &&
     (m.first === 'you' || m.first === 'ai' || m.first === 'random') &&
     typeof m.seed === 'number' &&
-    (m.daily === undefined || typeof m.daily === 'string')
+    (m.daily === undefined || typeof m.daily === 'string') &&
+    (m.board === undefined || m.board === 'hex' || m.board === 'square')
   ) {
     return m as Match;
   }
