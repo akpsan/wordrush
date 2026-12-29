@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { aiName, t } from '../copy';
 import { getLexicon } from '../dictionary';
 import type { GameState, Lexicon } from '../engine';
-import { clearSavedGame, FRIEND, GameScreen, loadSavedGame, type Match, type SavedSession } from '../features/game';
+import { challengeMatch, clearSavedGame, FRIEND, GameScreen, loadSavedGame, type Match, type SavedSession } from '../features/game';
 import { dailyKey, dailyMatch, loadDailyResult, loadStreak, recordDaily, streakOn, useToday } from '../features/daily';
 import { MenuScreen } from '../features/menu';
 import { SettingsProvider } from '../features/settings';
@@ -22,7 +22,7 @@ import {
   type AiSetup,
 } from '../features/setup';
 import { TutorialScreen } from '../features/tutorial';
-import { takeLinkFlag } from '../platform/link';
+import { takeLinkFlag, takeLinkValue } from '../platform/link';
 import { loadMilestones, newMilestones, saveMilestones, type Milestone } from './milestones';
 import { loadProgress, saveProgress, type Progress } from './progress';
 
@@ -62,12 +62,25 @@ function invitedScreen(lex: Lexicon, progress: Progress): Screen {
   return { name: 'game', saved: null, match: dailyMatch(today), id: Date.now() };
 }
 
+/** Where a challenge link lands: its game, unless another game is in progress (then the menu, so it isn't lost). */
+function challengeScreen(lex: Lexicon, match: Match): Screen {
+  if (loadSavedGame(lex)) return { name: 'menu' };
+  return { name: 'game', saved: null, match, id: Date.now() };
+}
+
 export default function App() {
   const lex = getLexicon();
   const [progress, setProgress] = useState<Progress>(loadProgress);
   // Opened from a shared daily result (…/?daily): a returning player goes straight to today's game.
   const [dailyInvite] = useState(() => takeLinkFlag('daily'));
-  const [screen, setScreen] = useState<Screen>(() => (dailyInvite ? invitedScreen(lex, progress) : { name: 'menu' }));
+  // Opened from a challenge (…/?challenge=…): the same vs-AI game a friend played.
+  const [challenge] = useState(() => {
+    const code = takeLinkValue('challenge');
+    return code ? challengeMatch(code) : null;
+  });
+  const [screen, setScreen] = useState<Screen>(() =>
+    challenge ? challengeScreen(lex, challenge) : dailyInvite ? invitedScreen(lex, progress) : { name: 'menu' },
+  );
   const [aiSetup, setAiSetup] = useState<AiSetup | null>(loadAiSetup);
   const [records, setRecords] = useState<AiRecords>(loadRecords);
   const [streak, setStreak] = useState(loadStreak);

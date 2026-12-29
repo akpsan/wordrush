@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { playerName, t } from '../../../copy';
 import { otherPlayer, squares, type GameState, type Player } from '../../../engine';
-import { aiParams, dailyDay, type AiMatch, type Match } from '../model/match';
+import { aiParams, challengeCode, dailyDay, type AiMatch, type Match } from '../model/match';
 import { Icon } from '../../../ui/Icon';
 import { RichText } from '../../../ui/RichText';
 import { appLink } from '../../../platform/link';
@@ -200,7 +200,7 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dai
           </button>
         </div>
       )}
-      <EndLinks text={shareLine} share={!(match.mode === 'ai' && match.daily)} onMenu={onMenu} />
+      <EndLinks text={shareLine} url={shareUrl(game, match)} share={!(match.mode === 'ai' && match.daily)} onMenu={onMenu} />
     </div>
   );
 }
@@ -210,6 +210,11 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dai
  * doesn't spoil the game for anyone who hasn't played it yet.
  */
 function shareTextFor(game: GameState, match: Match, title: string, streak: number): string {
+  if (match.mode === 'ai' && !match.daily && game.result) {
+    // A challenge: the link starts this same game for a friend.
+    const n = game.words.filter((w) => w.player === match.human).length;
+    return t(game.result.winner === match.human ? 'challenge.share.won' : 'challenge.share.lost', { ...aiParams(match), n });
+  }
   if (match.mode !== 'ai' || !match.daily || !game.result) return t('over.share.text', { title: title.replace(/\*\*/g, '') });
   const day = dailyDay(match)!;
   const n = game.words.filter((w) => w.player === match.human).length;
@@ -217,6 +222,10 @@ function shareTextFor(game: GameState, match: Match, title: string, streak: numb
   const line = t(won ? 'daily.share.won' : 'daily.share.lost', { ...aiParams(match), day, n });
   return streak >= 2 ? line + t('daily.share.streak', { n: streak }) : line;
 }
+
+/** Where Share result links: a vs-AI game links to a challenge (the same game for a friend), others to the app. */
+const shareUrl = (game: GameState, match: Match): string =>
+  match.mode === 'ai' && !match.daily ? appLink('challenge', challengeCode(match, game.rules.shape)) : appLink();
 
 /** Share result: shares (or copies) the text, then says "Copied!" for two seconds. */
 /** url: where the shared link goes; today's game links straight to it (…/?daily). */
@@ -239,10 +248,10 @@ function ShareButton({ text, url = appLink(), className }: { text: string; url?:
 }
 
 /** Share the result (unless it's already a button above), and go back to the menu. */
-function EndLinks({ text, share, onMenu }: { text: string; share: boolean; onMenu?: () => void }) {
+function EndLinks({ text, url, share, onMenu }: { text: string; url: string; share: boolean; onMenu?: () => void }) {
   return (
     <div className="olinks">
-      {share && <ShareButton text={text} className="linkbtn" />}
+      {share && <ShareButton text={text} url={url} className="linkbtn" />}
       {onMenu && (
         <button type="button" className="linkbtn" onClick={onMenu}>
           {t('cpu.over.menu')}
