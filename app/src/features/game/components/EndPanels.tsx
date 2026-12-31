@@ -103,8 +103,8 @@ export interface GameOverPanelProps {
   readonly aiWins?: number;
   /** Today's game: days in a row played, added to the share text from 2. */
   readonly dailyStreak?: number;
-  /** A milestone this game reached for the first time, said once above the record line. */
-  readonly milestone?: string;
+  /** Milestones this game reached for the first time, most notable first, said once above the record line. */
+  readonly milestones?: readonly string[];
   /** Vs AI: open the setup sheet. */
   readonly onChangeOpponent?: () => void;
   /** Vs AI: back to the menu. */
@@ -112,7 +112,7 @@ export interface GameOverPanelProps {
 }
 
 
-export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dailyStreak, milestone, onChangeOpponent, onMenu }: GameOverPanelProps) {
+export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dailyStreak, milestones = [], onChangeOpponent, onMenu }: GameOverPanelProps) {
   const { title, sub, score } = headline(game, match);
   const winner = game.result!.winner;
   const words = (p: Player) => game.words.filter((w) => w.player === p).length;
@@ -159,12 +159,12 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dai
       </div>
       {match.mode === 'ai' ? (
         <>
-          {milestone && (
-            <p className="reclabel milestone" role="status">
+          {milestones.map((m) => (
+            <p key={m} className="reclabel milestone" role="status">
               <Icon name="trophy" />
-              <span>{milestone}</span>
+              <span>{m}</span>
             </p>
-          )}
+          ))}
           {aiWins !== undefined && (
             <p className="reclabel">
               <Icon name="trophy" />

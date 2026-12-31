@@ -23,7 +23,7 @@ import {
 } from '../features/setup';
 import { TutorialScreen } from '../features/tutorial';
 import { takeLinkFlag, takeLinkValue } from '../platform/link';
-import { loadMilestones, newMilestones, saveMilestones, type Milestone } from './milestones';
+import { loadMilestones, newMilestones, saveMilestones, shownMilestones, type Milestone } from './milestones';
 import { loadProgress, saveProgress, type Progress } from './progress';
 
 type Screen =
@@ -84,8 +84,8 @@ export default function App() {
   const [aiSetup, setAiSetup] = useState<AiSetup | null>(loadAiSetup);
   const [records, setRecords] = useState<AiRecords>(loadRecords);
   const [streak, setStreak] = useState(loadStreak);
-  // The milestone the game just over reached for the first time, for its results.
-  const [milestone, setMilestone] = useState<Milestone | null>(null);
+  // The milestones the game just over reached for the first time, for its results (most notable first).
+  const [milestones, setMilestones] = useState<readonly Milestone[]>([]);
   // Re-read the saved game whenever the menu or tutorial is shown (a game may have just been saved or finished).
   const saved = useMemo(() => (screen.name !== 'game' ? loadSavedGame(lex) : null), [screen, lex]);
   // Today's result, re-read with the menu too (a daily game may have just finished, or the day changed).
@@ -104,7 +104,7 @@ export default function App() {
   const openGame = (saved: SavedSession | null, match: Match) => {
     if (!saved) clearSavedGame();
     updateProgress({ hasPlayed: true, lastMode: match.mode });
-    setMilestone(null);
+    setMilestones([]);
     setScreen({ name: 'game', saved, match, id: Date.now() });
   };
   const playAi = (setup: AiSetup) => {
@@ -131,7 +131,7 @@ export default function App() {
     const fresh = newMilestones(earned, { level: match.level, won, winsBefore, daily: match.daily !== undefined, streak: streakNow });
     if (fresh.length) {
       saveMilestones(new Set([...earned, ...fresh]));
-      setMilestone(fresh[0]!);
+      setMilestones(shownMilestones(fresh));
     }
   };
 
@@ -170,7 +170,7 @@ export default function App() {
           onGameOver={onGameOver}
           aiWins={gameMatch.mode === 'ai' ? records[gameMatch.level].wins : undefined}
           dailyStreak={gameMatch.mode === 'ai' && gameMatch.daily ? streakOn(streak, gameMatch.daily) : undefined}
-          milestone={milestone ? milestoneLine(milestone) : undefined}
+          milestones={milestones.map(milestoneLine)}
           onRematch={
             gameMatch.mode !== 'ai'
               ? undefined
