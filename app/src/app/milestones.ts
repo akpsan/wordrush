@@ -8,7 +8,7 @@ import { load, save } from '../platform/storage';
 
 export type Milestone = 'streak-7' | 'streak-3' | 'daily-win' | 'win-hard' | 'win-medium' | 'win-easy';
 
-/** Most notable first: when a game reaches several, the results name the first of these. */
+/** Most notable first: when a game reaches several, the results name them in this order. */
 const ORDER: readonly Milestone[] = ['streak-7', 'streak-3', 'daily-win', 'win-hard', 'win-medium', 'win-easy'];
 
 /** What a finished vs-AI game did, as far as milestones care. */
@@ -30,6 +30,17 @@ export function newMilestones(earned: ReadonlySet<Milestone>, o: GameOutcome): M
   if (o.streak >= 3) reached.add('streak-3');
   if (o.streak >= 7) reached.add('streak-7');
   return ORDER.filter((m) => reached.has(m) && !earned.has(m));
+}
+
+/** At most this many new milestones are named on one game's results. */
+const SHOWN = 2;
+
+/**
+ * The new milestones the results name, most notable first: at most two, and a 3-day streak isn't named
+ * beside a 7-day one (it's implied). All of `fresh` is still saved as reached.
+ */
+export function shownMilestones(fresh: readonly Milestone[]): Milestone[] {
+  return fresh.filter((m) => !(m === 'streak-3' && fresh.includes('streak-7'))).slice(0, SHOWN);
 }
 
 const KEY = 'milestones';
