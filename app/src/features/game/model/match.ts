@@ -12,6 +12,12 @@ import type { Shape } from '../../../engine';
 /** Who goes first in a vs-AI game, as chosen in setup. Random is resolved when the game starts. */
 export type FirstChoice = 'you' | 'ai' | 'random';
 
+/** How the friend who shared a challenge did: whether they won, and how many words they played. */
+export interface Rival {
+  readonly won: boolean;
+  readonly words: number;
+}
+
 export type Match =
   | { readonly mode: 'friend' }
   | {
@@ -27,6 +33,8 @@ export type Match =
       readonly daily?: string;
       /** The board, when the game fixes it (a challenge plays on the sharer's board); otherwise the Board setting. */
       readonly board?: Shape;
+      /** A challenge: how the friend who shared it did, shown on the results to compare. */
+      readonly rival?: Rival;
     };
 
 export type AiMatch = Extract<Match, { mode: 'ai' }>;
@@ -47,16 +55,30 @@ export const dailyDay = (m: Match): string | null =>
 
 /**
  * A challenge: the same vs-AI game for a friend, as a short code for a link (level-seed-colour-board,
- * e.g. "easy-12345-0-hex"). The AI's choices are seeded per turn, so the same words get the same replies.
+ * then the sharer's result: w or l and their words, e.g. "easy-12345-0-hex-w7"). The AI's choices are
+ * seeded per turn, so the same words get the same replies.
  */
-export const challengeCode = (m: AiMatch, board: Shape): string => `${m.level}-${m.seed}-${m.human}-${board}`;
+export const challengeCode = (m: AiMatch, board: Shape, result?: Rival): string =>
+  `${m.level}-${m.seed}-${m.human}-${board}` + (result ? `-${result.won ? 'w' : 'l'}${result.words}` : '');
 
-/** The game a challenge code starts, or null if the code is damaged. */
+/** The game a challenge code starts, with the sharer's result when the code has it, or null if the code is damaged. */
 export function challengeMatch(code: string): AiMatch | null {
-  const [level, seed, human, board] = code.split('-');
+  const [level, seed, human, board, result, ...rest] = code.split('-');
   if (!LEVELS.includes(level as Level) || !/^\d{1,10}$/.test(seed ?? '') || (human !== '0' && human !== '1') || (board !== 'hex' && board !== 'square')) return null;
+  if (rest.length || (result !== undefined && !/^[wl]\d{1,2}$/.test(result))) return null;
   const h = human === '0' ? 0 : 1;
-  return { mode: 'ai', level: level as Level, human: h, first: h === 0 ? 'you' : 'ai', seed: Number(seed), board };
+  const m: AiMatch = { mode: 'ai', level: level as Level, human: h, first: h === 0 ? 'you' : 'ai', seed: Number(seed), board };
+  return result ? { ...m, rival: { won: result[0] === 'w', words: Number(result.slice(1)) } } : m;
+}
+
+/**
+ * How a challenge went against the friend who shared it: a win beats a loss, and between two wins
+ * the one that boxed the AI in with fewer words is ahead. Two losses are level.
+ */
+export function challengeVerdict(you: Rival, rival: Rival): 'ahead' | 'level' | 'behind' {
+  if (you.won !== rival.won) return you.won ? 'ahead' : 'behind';
+  if (!you.won || you.words === rival.words) return 'level';
+  return you.words < rival.words ? 'ahead' : 'behind';
 }
 
 /** The AI's name and difficulty, for copy with {ai} and {level}. */

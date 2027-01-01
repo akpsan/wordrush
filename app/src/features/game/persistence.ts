@@ -56,6 +56,11 @@ export const clearSavedGame = (): void => remove(KEY);
 
 const validCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 9;
 
+const validRival = (r: unknown): boolean => {
+  const v = r as Partial<Record<string, unknown>> | null;
+  return typeof v?.won === 'boolean' && typeof v.words === 'number' && Number.isInteger(v.words) && v.words >= 0 && v.words <= 99;
+};
+
 /** Accept only a well-formed match; anything else (or a version 1 save) is pass and play. */
 function readMatch(raw: unknown): Match | null {
   if (raw === undefined) return FRIEND;
@@ -68,7 +73,8 @@ function readMatch(raw: unknown): Match | null {
     (m.first === 'you' || m.first === 'ai' || m.first === 'random') &&
     typeof m.seed === 'number' &&
     (m.daily === undefined || typeof m.daily === 'string') &&
-    (m.board === undefined || m.board === 'hex' || m.board === 'square')
+    (m.board === undefined || m.board === 'hex' || m.board === 'square') &&
+    (m.rival === undefined || validRival(m.rival))
   ) {
     return m as Match;
   }
