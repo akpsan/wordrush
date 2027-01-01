@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { playerName, t } from '../../../copy';
 import { otherPlayer, squares, type GameState, type Player } from '../../../engine';
-import { aiParams, challengeCode, dailyDay, type AiMatch, type Match } from '../model/match';
+import { aiParams, challengeCode, challengeVerdict, dailyDay, type AiMatch, type Match, type Rival } from '../model/match';
 import { Icon } from '../../../ui/Icon';
 import { RichText } from '../../../ui/RichText';
 import { appLink } from '../../../platform/link';
@@ -159,6 +159,12 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dai
       </div>
       {match.mode === 'ai' ? (
         <>
+          {match.rival && (
+            <p className="reclabel rival">
+              <Icon name="friends" />
+              <span>{rivalLine(match, match.rival, resultOf(game, match))}</span>
+            </p>
+          )}
           {milestones.map((m) => (
             <p key={m} className="reclabel milestone" role="status">
               <Icon name="trophy" />
@@ -205,6 +211,18 @@ export function GameOverPanel({ game, hintsUsed, match, onPlayAgain, aiWins, dai
   );
 }
 
+/** The person's result in a vs-AI game: whether they won, and how many words they played. */
+const resultOf = (game: GameState, match: AiMatch): Rival => ({
+  won: game.result?.winner === match.human,
+  words: game.words.filter((w) => w.player === match.human).length,
+});
+
+/** A challenge's results: how the friend who shared it did, and how this game compares. */
+const rivalLine = (match: AiMatch, rival: Rival, you: Rival): string =>
+  t(rival.won ? 'challenge.rival.won' : 'challenge.rival.lost', { ...aiParams(match), n: rival.words }) +
+  ' ' +
+  t(`challenge.verdict.${challengeVerdict(you, rival)}`);
+
 /**
  * What Share result sends. Today's game says the day and how it went, without the words, so it
  * doesn't spoil the game for anyone who hasn't played it yet.
@@ -225,7 +243,7 @@ function shareTextFor(game: GameState, match: Match, title: string, streak: numb
 
 /** Where Share result links: a vs-AI game links to a challenge (the same game for a friend), others to the app. */
 const shareUrl = (game: GameState, match: Match): string =>
-  match.mode === 'ai' && !match.daily ? appLink('challenge', challengeCode(match, game.rules.shape)) : appLink();
+  match.mode === 'ai' && !match.daily ? appLink('challenge', challengeCode(match, game.rules.shape, resultOf(game, match))) : appLink();
 
 /** Share result: shares (or copies) the text, then says "Copied!" for two seconds. */
 /** url: where the shared link goes; today's game links straight to it (…/?daily). */

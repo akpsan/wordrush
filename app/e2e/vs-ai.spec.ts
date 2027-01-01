@@ -200,7 +200,8 @@ test('a challenge link starts the same game for a friend', async ({ page, browse
   await page.getByRole('button', { name: 'Share result' }).click();
   const [line, link] = (await page.evaluate(() => (window as unknown as { shared: string }).shared)).split('\n');
   expect(line).toBe('Juno boxed me in on WordRush. Can you beat Juno in this same game?');
-  expect(link).toMatch(/\?challenge=medium-\d+-1-square$/);
+  // The link carries the sharer's result (lost, words played) for the friend to compare with.
+  expect(link).toMatch(/\?challenge=medium-\d+-1-square-l\d+$/);
 
   // A friend on another device, with the hex board setting: the same game, on the sharer's board.
   const friend = await browser.newPage();
@@ -211,5 +212,9 @@ test('a challenge link starts the same game for a friend', async ({ page, browse
   await expect(friend.locator('.board.hex')).toHaveCount(0);
   expect(await aiWord(friend)).toBe(opening);
   expect(new URL(friend.url()).search).toBe('');
+  // The friend's results say how the sharer did, and how this game compares (two losses are level).
+  await friend.getByRole('button', { name: 'Give up' }).click();
+  await friend.getByRole('dialog').getByRole('button', { name: 'Give up' }).click();
+  await expect(friend.locator('.panel .rival')).toHaveText("Juno beat your friend. That's a tie!");
   await friend.close();
 });
